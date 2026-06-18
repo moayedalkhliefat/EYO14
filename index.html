@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Energy Reactions - Interactive Learning Game</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #667eea; --secondary: #764ba2; --success: #10b981;
+  --danger: #ef4444; --warning: #f59e0b; --info: #3b82f6;
+  --dark: #1f2937; --light: #f9fafb;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh; color: #333; overflow-x: hidden;
+}
+.screen { display: none; animation: fadeIn 0.5s ease; }
+.screen.active { display: block; }
+@keyframes fadeIn { from {opacity:0;transform:translateY(20px);} to {opacity:1;transform:translateY(0);} }
+@keyframes slideIn { from {opacity:0;transform:translateY(-10px);} to {opacity:1;transform:translateY(0);} }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-10px);} 75%{transform:translateX(10px);} }
+@keyframes glow { 0%,100%{filter:drop-shadow(0 0 10px gold);} 50%{filter:drop-shadow(0 0 30px gold) drop-shadow(0 0 50px orange);} }
+@keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.05);} }
+@keyframes confetti-fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+@keyframes carEnter { from {transform:scale(0.5) rotate(-10deg);opacity:0;} to {transform:scale(1) rotate(0);opacity:1;} }
+@keyframes sparkle { 0%,100%{opacity:0;transform:scale(0);} 50%{opacity:1;transform:scale(1);} }
+
+.registration-container {
+  max-width: 500px; margin: 50px auto; background: white;
+  padding: 40px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+h1 { color: var(--primary); text-align: center; margin-bottom: 30px; font-size: 28px; }
+h2 { color: var(--dark); margin-bottom: 20px; }
+.form-group { margin-bottom: 20px; }
+label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--dark); }
+input[type="text"] {
+  width: 100%; padding: 12px; border: 2px solid #e5e7eb;
+  border-radius: 8px; font-size: 16px; transition: border 0.3s;
+}
+input[type="text"]:focus { outline: none; border-color: var(--primary); }
+button {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white; border: none; padding: 14px 30px; border-radius: 10px;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-full { width: 100%; }
+.btn-success { background: linear-gradient(135deg, var(--success), #34d399); }
+.btn-danger { background: linear-gradient(135deg, var(--danger), #f87171); }
+.btn-warning { background: linear-gradient(135deg, var(--warning), #f97316); }
+
+.game-container {
+  display: grid; grid-template-columns: 320px 1fr;
+  gap: 20px; padding: 20px; min-height: 100vh;
+}
+.info-bar {
+  background: white; padding: 15px; border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 20px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px; grid-column: 1 / -1;
+}
+.info-item { text-align: center; padding: 8px; background: #f9fafb; border-radius: 8px; }
+.info-label { font-size: 10px; color: #6b7280; text-transform: uppercase; font-weight: 700; }
+.info-value { font-weight: 700; color: var(--dark); font-size: 13px; margin-top: 3px; word-break: break-word; }
+
+.car-display {
+  background: linear-gradient(135deg, #1e293b, #334155);
+  border-radius: 20px; padding: 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: sticky; top: 20px;
+  min-height: 450px;
+}
+.car-svg { width: 280px; height: 180px; transition: all 0.8s ease; animation: carEnter 0.8s ease; }
+.car-svg.glow { animation: glow 2s infinite, carEnter 0.8s ease; }
+.car-stage-name { color: white; font-size: 20px; font-weight: 700; margin-top: 15px; text-align: center; }
+.car-stage-sub { color: #94a3b8; font-size: 13px; margin-top: 5px; text-align: center; }
+.stage-progress { display: flex; gap: 6px; margin-top: 20px; }
+.stage-dot { width: 12px; height: 12px; border-radius: 50%; background: #475569; transition: all 0.3s; }
+.stage-dot.active { background: gold; box-shadow: 0 0 10px gold; }
+.stage-dot.done { background: var(--success); }
+
+.question-area {
+  background: white; border-radius: 20px; padding: 30px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.progress-bar { height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--success), #34d399); transition: width 0.5s ease; }
+.question-counter { text-align: center; color: #6b7280; margin-bottom: 15px; font-weight: 600; }
+.question-text { font-size: 20px; color: var(--dark); margin-bottom: 25px; line-height: 1.5; }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option {
+  padding: 15px 20px; background: #f3f4f6; border: 2px solid transparent;
+  border-radius: 12px; cursor: pointer; transition: all 0.3s;
+  font-size: 16px; text-align: left; color: var(--dark);
+}
+.option:hover:not(.disabled) { background: #e5e7eb; transform: translateX(5px); }
+.option.correct { background: #d1fae5; border-color: var(--success); color: #065f46; }
+.option.incorrect { background: #fee2e2; border-color: var(--danger); color: #991b1b; }
+.option.disabled { cursor: default; }
+.feedback { padding: 15px; border-radius: 10px; margin-top: 20px; font-weight: 600; animation: slideIn 0.3s ease; }
+.feedback.correct { background: #d1fae5; color: #065f46; }
+.feedback.incorrect { background: #fee2e2; color: #991b1b; }
+.next-btn { margin-top: 20px; display: none; }
+.next-btn.visible { display: block; }
+
+.notes-btn {
+  position: fixed; right: 20px; top: 50%; transform: translateY(-50%);
+  background: linear-gradient(135deg, var(--warning), #f97316);
+  color: white; border: none; padding: 15px 20px; border-radius: 50px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4); z-index: 100;
+}
+.notes-panel {
+  position: fixed; right: -450px; top: 0; width: 420px; height: 100vh;
+  background: white; box-shadow: -10px 0 30px rgba(0,0,0,0.2);
+  padding: 20px; overflow-y: auto; transition: right 0.3s ease; z-index: 200;
+}
+.notes-panel.open { right: 0; }
+.notes-close {
+  position: absolute; top: 15px; right: 15px; background: var(--danger);
+  color: white; border: none; width: 35px; height: 35px; border-radius: 50%;
+  cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center;
+}
+.notes-search {
+  width: 100%; padding: 10px; border: 2px solid #e5e7eb;
+  border-radius: 8px; margin-bottom: 15px; font-size: 14px;
+}
+.notes-content h3 { color: var(--primary); margin: 15px 0 10px; font-size: 16px; }
+.notes-content h4 { color: var(--secondary); margin: 12px 0 8px; font-size: 14px; }
+.notes-content p, .notes-content li { margin-bottom: 8px; line-height: 1.6; font-size: 14px; }
+.notes-content ul { padding-left: 20px; }
+.notes-reminder {
+  background: #fef3c7; padding: 10px; border-radius: 8px;
+  margin-bottom: 15px; font-style: italic; color: #92400e; font-size: 13px;
+  border-left: 4px solid var(--warning);
+}
+.notes-count { color: var(--primary); font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+mark { background: #fde68a; padding: 2px 4px; border-radius: 3px; }
+
+.matching-container {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  position: relative; margin-top: 20px;
+}
+.matching-column { display: flex; flex-direction: column; gap: 12px; }
+.matching-item {
+  padding: 15px; background: #f3f4f6; border: 2px solid transparent;
+  border-radius: 10px; cursor: pointer; transition: all 0.3s;
+  text-align: center; font-weight: 600; font-size: 14px;
+}
+.matching-item:hover:not(.matched) { background: #e5e7eb; }
+.matching-item.selected { background: #dbeafe; border-color: var(--info); }
+.matching-item.matched { background: #d1fae5; border-color: var(--success); cursor: default; }
+.matching-item.wrong { background: #fee2e2; border-color: var(--danger); animation: shake 0.5s; }
+.matching-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 500px; margin: 20px auto; }
+.memory-card {
+  aspect-ratio: 1; background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 10px; cursor: pointer; position: relative;
+  transform-style: preserve-3d; transition: transform 0.6s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+.memory-card.flipped { transform: rotateY(180deg); }
+.memory-card.matched { background: linear-gradient(135deg, var(--success), #34d399); cursor: default; animation: pulse 0.6s; }
+.memory-card-front, .memory-card-back {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px; text-align: center; font-weight: 600; font-size: 11px;
+  border-radius: 10px;
+}
+.memory-card-front { color: white; font-size: 28px; }
+.memory-card-back { background: white; transform: rotateY(180deg); color: var(--dark); font-size: 12px; }
+
+.memory-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  max-width: 500px; margin: 0 auto 20px;
+}
+.memory-stat { background: white; padding: 12px; border-radius: 10px; text-align: center; }
+.memory-stat-label { font-size: 11px; color: #6b7280; text-transform: uppercase; }
+.memory-stat-value { font-size: 22px; font-weight: 700; color: var(--dark); }
+
+.results-container {
+  max-width: 700px; margin: 30px auto; background: white;
+  padding: 40px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.score-display {
+  text-align: center; padding: 30px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white; border-radius: 15px; margin-bottom: 30px;
+}
+.score-number { font-size: 60px; font-weight: 800; }
+.score-label { font-size: 14px; opacity: 0.9; margin-top: 5px; }
+.score-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
+.score-item { background: #f3f4f6; padding: 15px; border-radius: 10px; text-align: center; }
+.score-item-label { font-size: 11px; color: #6b7280; text-transform: uppercase; font-weight: 700; }
+.score-item-value { font-size: 22px; font-weight: 700; color: var(--dark); margin-top: 5px; }
+
+.certificate {
+  background: white; padding: 50px; border: 20px double #d4af37;
+  border-radius: 10px; text-align: center; max-width: 800px; margin: 30px auto;
+  background-image: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(212, 175, 55, 0.03) 20px, rgba(212, 175, 55, 0.03) 40px);
+  position: relative;
+}
+.certificate-title { font-size: 36px; color: #d4af37; margin-bottom: 20px; font-weight: 800; }
+.certificate-subtitle { font-size: 18px; color: #6b7280; margin-bottom: 20px; }
+.certificate-name {
+  font-size: 42px; color: var(--dark); margin: 20px 0;
+  font-weight: 800; border-bottom: 3px solid #d4af37;
+  display: inline-block; padding-bottom: 10px;
+}
+.certificate-details { font-size: 16px; line-height: 2; color: #4b5563; margin: 20px 0; }
+.certificate-seal {
+  width: 100px; height: 100px; border: 5px solid #d4af37; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 40px; color: #d4af37; margin: 20px;
+  background: radial-gradient(circle, #fef3c7, white);
+}
+.certificate-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+.certificate-buttons button { width: auto; }
+
+.confetti {
+  position: fixed; width: 10px; height: 10px;
+  animation: confetti-fall 3s linear forwards; z-index: 1000; pointer-events: none;
+}
+
+.glow { animation: glow 2s infinite; }
+
+.message-box {
+  padding: 20px; border-radius: 15px; margin: 20px 0; text-align: center;
+  font-size: 18px; font-weight: 600;
+}
+.message-box.success { background: #d1fae5; color: #065f46; border: 2px solid var(--success); }
+.message-box.error { background: #fee2e2; color: #991b1b; border: 2px solid var(--danger); }
+.message-box.info { background: #dbeafe; color: #1e40af; border: 2px solid var(--info); }
+
+@media print {
+  body * { visibility: hidden; }
+  .certificate, .certificate * { visibility: visible; }
+  .certificate { position: absolute; left: 0; top: 0; width: 100%; border: 20px double #d4af37 !important; }
+  .certificate-buttons { display: none !important; }
+  @page { margin: 1cm; }
+}
+
+@media (max-width: 900px) {
+  .game-container { grid-template-columns: 1fr; }
+  .car-display { position: static; min-height: 300px; }
+  .car-svg { width: 220px; height: 140px; }
+  .notes-panel { width: 100%; right: -100%; }
+  .notes-btn { right: 10px; padding: 10px 15px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Registration Screen -->
+<div id="registrationScreen" class="screen active">
+  <div class="registration-container">
+    <h1>⚡ Energy Reactions Game</h1>
+    <p style="text-align:center;color:#6b7280;margin-bottom:30px;">Interactive Learning Adventure</p>
+    <div class="form-group">
+      <label for="studentName">👤 Full Name *</label>
+      <input type="text" id="studentName" placeholder="Enter your full name">
+    </div>
+    <div class="form-group">
+      <label for="teacherName">👨‍🏫 Teacher Name *</label>
+      <input type="text" id="teacherName" placeholder="Enter teacher's name">
+    </div>
+    <div class="form-group">
+      <label for="schoolName">🏫 School Name *</label>
+      <input type="text" id="schoolName" placeholder="Enter school name">
+    </div>
+    <button id="startBtn" class="btn-full" disabled>🚀 Start Game</button>
+  </div>
+</div>
+
+<!-- Game Screen -->
+<div id="gameScreen" class="screen">
+  <div class="game-container">
+    <div class="info-bar" id="infoBar"></div>
+    <div class="car-display">
+      <div id="carContainer"></div>
+      <div class="car-stage-name" id="carStageName">Vintage Car</div>
+      <div class="car-stage-sub" id="carStageSub">Stage 1 of 8</div>
+      <div class="stage-progress" id="stageProgress"></div>
+    </div>
+    <div class="question-area" id="questionArea"></div>
+  </div>
+</div>
+
+<!-- Results Screen -->
+<div id="resultsScreen" class="screen">
+  <div class="results-container" id="resultsContainer"></div>
+</div>
+
+<!-- Certificate Screen -->
+<div id="certificateScreen" class="screen">
+  <div id="certificateContainer"></div>
+</div>
+
+<!-- Study Notes Button -->
+<button id="notesBtn" class="notes-btn" style="display:none;">📖 Study Notes</button>
+
+<!-- Study Notes Panel -->
+<div id="notesPanel" class="notes-panel">
+  <button class="notes-close" onclick="toggleNotes()">✕</button>
+  <h2 style="color:var(--primary);margin-bottom:15px;">📚 Study Notes</h2>
+  <div class="notes-count" id="notesCount">Referenced: 0 times</div>
+  <div class="notes-reminder">💡 Use these notes to help you answer — but try to remember on your own first!</div>
+  <input type="text" class="notes-search" id="notesSearch" placeholder="🔍 Search notes...">
+  <div class="notes-content" id="notesContent"></div>
+</div>
+
+<script>
+// ============ STATE ============
+const state = {
+  student: { name: '', teacher: '', school: '' },
+  currentSection: 'registration',
+  mcqScore: 0, tfScore: 0, matchingScore: 0,
+  matchingErrors: 0, memoryMoves: 0, memoryPairs: 0,
+  notesReferenced: 0, carStage: 0,
+  currentQuestion: 0, questions: { mcq: [], tf: [], matching: [], memory: [] },
+  answered: false, memoryFirstCard: null, memoryLock: false,
+  memoryStartTime: null, memoryTimer: null, memoryElapsed: 0,
+  gameStartTime: null
+};
+
+// ============ QUESTION BANKS ============
+const mcqBank = [
+  { q: "What happens during a chemical reaction?", opts: ["Only bonds are broken", "Old bonds break and new bonds form", "Atoms disappear", "Energy is never involved"], correct: 1 },
+  { q: "What do exothermic reactions do?", opts: ["Absorb energy from surroundings", "Release energy to surroundings", "Destroy energy", "Create new atoms"], correct: 1 },
+  { q: "What happens in an endothermic reaction?", opts: ["Heat is released", "Temperature increases", "Energy is absorbed from surroundings", "Surroundings get warmer"], correct: 2 },
+  { q: "Which is an example of an exothermic reaction?", opts: ["Instant cold pack", "Burning wood", "Photosynthesis", "Melting ice"], correct: 1 },
+  { q: "Which is an example of an endothermic reaction?", opts: ["Fireworks", "Hot pack", "Instant cold pack", "Burning propane"], correct: 2 },
+  { q: "A temperature decrease in a reaction indicates:", opts: ["Exothermic reaction", "Endothermic reaction", "No energy change", "Combustion"], correct: 1 },
+  { q: "In vinegar + baking soda reaction, the gas produced is:", opts: ["Oxygen", "Hydrogen", "Carbon dioxide", "Nitrogen"], correct: 2 },
+  { q: "Photosynthesis converts:", opts: ["Chemical energy to light", "Light energy to chemical energy", "Heat to light", "Chemical energy to heat"], correct: 1 },
+  { q: "Propane combustion is what type of reaction?", opts: ["Endothermic", "Exothermic", "Photosynthesis", "No energy change"], correct: 1 },
+  { q: "In a hot pack, particles:", opts: ["Move more slowly", "Have lower kinetic energy", "Move more quickly", "Stop moving"], correct: 2 },
+  { q: "In a cold pack model, particles:", opts: ["Move quickly and spread apart", "Move slowly with lower kinetic energy", "Have high kinetic energy", "Are invisible"], correct: 1 },
+  { q: "Energy is stored in:", opts: ["Electrons only", "Chemical bonds", "The air", "Water only"], correct: 1 }
+];
+
+const tfBank = [
+  { q: "Exothermic reactions release energy to the surroundings.", correct: true },
+  { q: "Endothermic reactions make the surroundings feel warm.", correct: false },
+  { q: "Photosynthesis stores energy in sugars.", correct: true },
+  { q: "Combustion of propane absorbs energy from surroundings.", correct: false },
+  { q: "A temperature decrease indicates an endothermic reaction.", correct: true },
+  { q: "Burning wood is an example of an endothermic reaction.", correct: false },
+  { q: "Hot packs release energy during a chemical reaction.", correct: true }
+];
+
+const matchingPairs = [
+  { left: "Burning Wood", right: "Exothermic - releases heat" },
+  { left: "Cold Pack", right: "Endothermic - absorbs energy" },
+  { left: "Photosynthesis", right: "Stores energy in sugars" },
+  { left: "Propane Combustion", right: "Releases heat and light" },
+  { left: "Vinegar + Baking Soda", right: "Produces CO₂ gas" }
+];
+
+const memoryPairs = [
+  { a: "Exothermic", b: "Releases Energy" },
+  { a: "Endothermic", b: "Absorbs Energy" },
+  { a: "Photosynthesis", b: "Stores Energy" },
+  { a: "Combustion", b: "Heat + Light" },
+  { a: "Cold Pack", b: "Low Kinetic Energy" },
+  { a: "Hot Pack", b: "High Kinetic Energy" },
+  { a: "Vinegar + Soda", b: "CO₂ Produced" },
+  { a: "Propane Burns", b: "Exothermic" }
+];
+
+// ============ CAR STAGES ============
+const carStages = [
+  { name: "Vintage Car", sub: "Stage 1 - The Beginning", year: "1900s" },
+  { name: "Classic Coupe", sub: "Stage 2 - The Golden Era", year: "1950s" },
+  { name: "Muscle Car", sub: "Stage 3 - Power Rising", year: "1970s" },
+  { name: "Sports Car", sub: "Stage 4 - Speed Unleashed", year: "1990s" },
+  { name: "Modern Sedan", sub: "Stage 5 - Refined Design", year: "2010s" },
+  { name: "Electric Car", sub: "Stage 6 - Clean Energy", year: "2020s" },
+  { name: "Hypercar", sub: "Stage 7 - Ultimate Power", year: "Modern" },
+  { name: "Futuristic Concept", sub: "Stage 8 - The Future!", year: "Future" }
+];
+
+function getCarSVG(stage) {
+  const svgs = [
+    // Stage 1: Vintage Car
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b4513"/><stop offset="1" stop-color="#5c2e0a"/></linearGradient></defs>
+      <rect x="40" y="70" width="200" height="50" fill="url(#v1)" stroke="#3d1f07" stroke-width="2" rx="5"/>
+      <rect x="70" y="40" width="140" height="35" fill="url(#v1)" stroke="#3d1f07" stroke-width="2" rx="5"/>
+      <rect x="85" y="48" width="40" height="22" fill="#a8d8ea" stroke="#3d1f07"/>
+      <rect x="135" y="48" width="60" height="22" fill="#a8d8ea" stroke="#3d1f07"/>
+      <circle cx="80" cy="130" r="22" fill="#1a1a1a"/><circle cx="80" cy="130" r="12" fill="#555"/><circle cx="80" cy="130" r="4" fill="#888"/>
+      <circle cx="200" cy="130" r="22" fill="#1a1a1a"/><circle cx="200" cy="130" r="12" fill="#555"/><circle cx="200" cy="130" r="4" fill="#888"/>
+      <line x1="80" y1="108" x2="80" y2="152" stroke="#888" stroke-width="1"/>
+      <line x1="58" y1="130" x2="102" y2="130" stroke="#888" stroke-width="1"/>
+      <line x1="200" y1="108" x2="200" y2="152" stroke="#888" stroke-width="1"/>
+      <line x1="178" y1="130" x2="222" y2="130" stroke="#888" stroke-width="1"/>
+      <rect x="240" y="80" width="15" height="8" fill="#ffd700"/>
+      <rect x="25" y="100" width="15" height="6" fill="#c0c0c0"/>
+    </svg>`,
+    // Stage 2: Classic Coupe 1950s
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6b9d"/><stop offset="1" stop-color="#c94b7b"/></linearGradient></defs>
+      <path d="M 30 110 Q 30 80 60 75 L 100 60 Q 140 50 180 60 L 220 75 Q 250 80 250 110 L 250 130 L 30 130 Z" fill="url(#v2)" stroke="#8b2f5a" stroke-width="2"/>
+      <path d="M 85 65 L 110 55 Q 140 50 170 55 L 195 65 L 195 85 L 85 85 Z" fill="#a8d8ea" stroke="#8b2f5a" stroke-width="1.5"/>
+      <line x1="140" y1="52" x2="140" y2="85" stroke="#8b2f5a" stroke-width="1.5"/>
+      <path d="M 225 85 L 250 90 L 250 100 L 225 100 Z" fill="#ffd700" stroke="#8b2f5a"/>
+      <path d="M 30 90 L 55 85 L 55 100 L 30 100 Z" fill="#ff0000" stroke="#8b2f5a"/>
+      <rect x="30" y="120" width="220" height="6" fill="#c0c0c0" stroke="#8b2f5a"/>
+      <circle cx="75" cy="135" r="20" fill="#1a1a1a"/><circle cx="75" cy="135" r="10" fill="#c0c0c0"/><circle cx="75" cy="135" r="4" fill="#666"/>
+      <circle cx="205" cy="135" r="20" fill="#1a1a1a"/><circle cx="205" cy="135" r="10" fill="#c0c0c0"/><circle cx="205" cy="135" r="4" fill="#666"/>
+      <path d="M 240 95 L 260 92 L 260 100 L 240 102 Z" fill="#ffd700"/>
+    </svg>`,
+    // Stage 3: Muscle Car 1970s
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff6600"/><stop offset="1" stop-color="#cc3300"/></linearGradient></defs>
+      <path d="M 25 115 L 40 90 L 80 75 L 120 65 Q 140 62 160 65 L 200 75 L 240 90 L 255 115 L 255 130 L 25 130 Z" fill="url(#v3)" stroke="#661a00" stroke-width="2"/>
+      <path d="M 85 78 L 115 68 Q 140 65 165 68 L 195 78 L 195 95 L 85 95 Z" fill="#1a1a1a" stroke="#661a00" stroke-width="1.5"/>
+      <line x1="140" y1="66" x2="140" y2="95" stroke="#661a00" stroke-width="1.5"/>
+      <rect x="120" y="80" width="40" height="8" fill="#1a1a1a"/>
+      <rect x="25" y="115" width="230" height="4" fill="#fff" opacity="0.8"/>
+      <rect x="25" y="120" width="230" height="3" fill="#000"/>
+      <rect x="25" y="124" width="230" height="3" fill="#fff" opacity="0.8"/>
+      <circle cx="70" cy="135" r="22" fill="#1a1a1a"/><circle cx="70" cy="135" r="11" fill="#888"/><circle cx="70" cy="135" r="4" fill="#333"/>
+      <circle cx="210" cy="135" r="22" fill="#1a1a1a"/><circle cx="210" cy="135" r="11" fill="#888"/><circle cx="210" cy="135" r="4" fill="#333"/>
+      <rect x="245" y="95" width="15" height="10" fill="#ffd700" stroke="#661a00"/>
+      <rect x="20" y="100" width="15" height="10" fill="#ff0000" stroke="#661a00"/>
+    </svg>`,
+    // Stage 4: Sports Car 1990s
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v4" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#990000"/></linearGradient></defs>
+      <path d="M 20 125 L 45 95 L 90 80 Q 140 70 190 80 L 235 95 L 260 125 L 260 135 L 20 135 Z" fill="url(#v4)" stroke="#4d0000" stroke-width="2"/>
+      <path d="M 95 83 Q 140 75 185 83 L 190 100 L 90 100 Z" fill="#1a1a1a" stroke="#4d0000" stroke-width="1.5"/>
+      <line x1="140" y1="77" x2="140" y2="100" stroke="#4d0000" stroke-width="1.5"/>
+      <ellipse cx="245" cy="108" rx="10" ry="5" fill="#ffd700"/>
+      <ellipse cx="35" cy="108" rx="8" ry="5" fill="#ff0000"/>
+      <circle cx="70" cy="135" r="20" fill="#1a1a1a"/><circle cx="70" cy="135" r="12" fill="#444"/><circle cx="70" cy="135" r="5" fill="#888"/>
+      <circle cx="210" cy="135" r="20" fill="#1a1a1a"/><circle cx="210" cy="135" r="12" fill="#444"/><circle cx="210" cy="135" r="5" fill="#888"/>
+      <path d="M 20 125 L 260 125" stroke="#fff" stroke-width="1" opacity="0.5"/>
+    </svg>`,
+    // Stage 5: Modern Sedan 2010s
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v5" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a90e2"/><stop offset="1" stop-color="#1e5a9e"/></linearGradient></defs>
+      <path d="M 25 125 Q 30 100 55 90 L 95 75 Q 140 68 185 75 L 225 90 Q 250 100 255 125 L 255 135 L 25 135 Z" fill="url(#v5)" stroke="#0d3666" stroke-width="2"/>
+      <path d="M 100 78 Q 140 72 180 78 L 185 100 L 95 100 Z" fill="#87ceeb" stroke="#0d3666" stroke-width="1.5" opacity="0.8"/>
+      <line x1="140" y1="74" x2="140" y2="100" stroke="#0d3666" stroke-width="1.5"/>
+      <path d="M 235 95 L 252 100 L 252 108 L 235 105 Z" fill="#fffacd"/>
+      <path d="M 28 100 L 45 95 L 45 108 L 28 105 Z" fill="#ff3333"/>
+      <circle cx="75" cy="135" r="20" fill="#1a1a1a"/><circle cx="75" cy="135" r="13" fill="#555"/><circle cx="75" cy="135" r="5" fill="#aaa"/>
+      <circle cx="205" cy="135" r="20" fill="#1a1a1a"/><circle cx="205" cy="135" r="13" fill="#555"/><circle cx="205" cy="135" r="5" fill="#aaa"/>
+    </svg>`,
+    // Stage 6: Electric Car 2020s
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v6" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#00d4ff"/><stop offset="1" stop-color="#0077b6"/></linearGradient></defs>
+      <path d="M 25 125 Q 35 95 70 85 L 110 75 Q 140 72 170 75 L 210 85 Q 245 95 255 125 L 255 135 L 25 135 Z" fill="url(#v6)" stroke="#004e6e" stroke-width="2"/>
+      <path d="M 105 78 Q 140 73 175 78 L 180 100 L 100 100 Z" fill="#1a1a1a" stroke="#004e6e" stroke-width="1.5" opacity="0.9"/>
+      <line x1="140" y1="75" x2="140" y2="100" stroke="#004e6e" stroke-width="1.5"/>
+      <rect x="235" y="98" width="18" height="4" fill="#00ffff" rx="2"/>
+      <rect x="27" y="98" width="18" height="4" fill="#ff0066" rx="2"/>
+      <circle cx="75" cy="135" r="20" fill="#1a1a1a"/><circle cx="75" cy="135" r="14" fill="#333"/><circle cx="75" cy="135" r="6" fill="#00d4ff"/>
+      <circle cx="205" cy="135" r="20" fill="#1a1a1a"/><circle cx="205" cy="135" r="14" fill="#333"/><circle cx="205" cy="135" r="6" fill="#00d4ff"/>
+      <text x="140" y="118" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">⚡</text>
+    </svg>`,
+    // Stage 7: Hypercar
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="v7" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd700"/><stop offset="1" stop-color="#b8860b"/></linearGradient></defs>
+      <path d="M 15 130 L 40 100 L 80 85 L 120 75 Q 140 72 160 75 L 200 85 L 240 100 L 265 130 L 265 135 L 15 135 Z" fill="url(#v7)" stroke="#6b4800" stroke-width="2"/>
+      <path d="M 95 82 Q 140 75 185 82 L 190 100 L 90 100 Z" fill="#1a1a1a" stroke="#6b4800" stroke-width="1.5"/>
+      <path d="M 200 80 L 240 90 L 240 95 L 200 85 Z" fill="#333" stroke="#6b4800"/>
+      <rect x="245" y="105" width="20" height="5" fill="#fff" rx="2"/>
+      <rect x="15" y="108" width="20" height="5" fill="#ff0000" rx="2"/>
+      <circle cx="70" cy="135" r="20" fill="#1a1a1a"/><circle cx="70" cy="135" r="14" fill="#222"/><circle cx="70" cy="135" r="7" fill="#ffd700"/>
+      <circle cx="210" cy="135" r="20" fill="#1a1a1a"/><circle cx="210" cy="135" r="14" fill="#222"/><circle cx="210" cy="135" r="7" fill="#ffd700"/>
+      <path d="M 240 95 L 265 100 L 265 115 L 240 110 Z" fill="#333" stroke="#6b4800"/>
+    </svg>`,
+    // Stage 8: Futuristic Concept
+    `<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="v8" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#6b21a8"/></linearGradient>
+        <radialGradient id="glow8"><stop offset="0" stop-color="#00ffff" stop-opacity="0.8"/><stop offset="1" stop-color="#00ffff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse cx="140" cy="150" rx="120" ry="10" fill="url(#glow8)"/>
+      <path d="M 20 120 Q 30 90 70 82 L 120 75 Q 140 73 160 75 L 210 82 Q 250 90 260 120 Q 260 130 240 132 L 40 132 Q 20 130 20 120 Z" fill="url(#v8)" stroke="#3b0764" stroke-width="2"/>
+      <path d="M 75 85 Q 140 78 205 85 L 210 105 L 70 105 Z" fill="#00ffff" opacity="0.6" stroke="#3b0764" stroke-width="1.5"/>
+      <path d="M 140 80 L 140 105" stroke="#3b0764" stroke-width="1.5"/>
+      <rect x="240" y="100" width="20" height="4" fill="#00ffff" rx="2"/>
+      <rect x="20" y="100" width="20" height="4" fill="#ff00ff" rx="2"/>
+      <circle cx="70" cy="135" r="12" fill="#00ffff" opacity="0.7"/>
+      <circle cx="210" cy="135" r="12" fill="#00ffff" opacity="0.7"/>
+      <circle cx="70" cy="135" r="6" fill="#fff"/>
+      <circle cx="210" cy="135" r="6" fill="#fff"/>
+      <path d="M 100 125 L 180 125" stroke="#00ffff" stroke-width="2" opacity="0.8"/>
+      <circle cx="140" cy="115" r="3" fill="#fff"/>
+    </svg>`
+  ];
+  return svgs[stage] || svgs[0];
+}
+
+// ============ STUDY NOTES ============
+const studyNotesHTML = `
+<h3>⚡ Energy Changes in Chemical Reactions</h3>
+<p><strong>KPI:</strong> Students will identify energy changes in chemical reactions.</p>
+
+<h3>1) Energy in Chemical Reactions</h3>
+<ul>
+<li>Chemical reactions involve <strong>breaking old chemical bonds</strong> and <strong>forming new chemical bonds</strong>.</li>
+<li>Energy is stored in chemical bonds and can be <strong>released or absorbed</strong> during a reaction.</li>
+</ul>
+
+<h3>2) Exothermic vs. Endothermic Reactions</h3>
+<h4>Exothermic Reactions 🔥</h4>
+<ul>
+<li><strong>Release energy</strong> to the surroundings (often as heat and/or light).</li>
+<li>Surroundings may feel <strong>warmer</strong>; temperature <strong>increases</strong>.</li>
+<li>Examples: Burning wood, Fireworks, Hot packs</li>
+</ul>
+<h4>Endothermic Reactions ❄️</h4>
+<ul>
+<li><strong>Absorb energy</strong> from the surroundings.</li>
+<li>Surroundings may feel <strong>cooler</strong>; temperature <strong>decreases</strong>.</li>
+<li>Examples: Instant cold packs</li>
+</ul>
+
+<h3>3) Evidence of Energy Change</h3>
+<ul>
+<li>A <strong>temperature decrease</strong> indicates energy was absorbed (endothermic).</li>
+<li>Example: Vinegar + baking soda reaction: temperature decreased from 22°C to 15°C.</li>
+</ul>
+
+<h3>4) Vinegar + Baking Soda Reaction</h3>
+<ul>
+<li>This reaction is <strong>endothermic</strong> (energy is taken in).</li>
+<li>Word equation: energy + vinegar + baking soda → sodium acetate + carbon dioxide + water</li>
+<li>Gas produced: <strong>carbon dioxide (CO₂)</strong></li>
+</ul>
+
+<h3>5) Particle Model: Cold Packs vs. Hot Packs</h3>
+<h4>Cold Pack Model (endothermic)</h4>
+<ul>
+<li>Particles move more <strong>slowly</strong></li>
+<li><strong>Lower</strong> kinetic energy</li>
+<li>Particles are closer together</li>
+</ul>
+<h4>Hot Pack Model (exothermic)</h4>
+<ul>
+<li>Particles move more <strong>quickly</strong></li>
+<li><strong>Higher</strong> kinetic energy</li>
+<li>Particles spread farther apart</li>
+</ul>
+
+<h3>6) Photosynthesis</h3>
+<ul>
+<li>Plants convert <strong>light energy</strong> into <strong>chemical energy</strong> stored in sugar.</li>
+<li>Light energy breaks bonds in CO₂ and H₂O molecules (requires energy input).</li>
+</ul>
+
+<h3>7) Combustion of Propane</h3>
+<ul>
+<li>Energy comes from <strong>chemical energy stored in propane's bonds</strong>.</li>
+<li>Propane + oxygen → heat and light released (<strong>exothermic</strong>).</li>
+</ul>
+
+<h3>8) Comparing Photosynthesis and Combustion</h3>
+<ul>
+<li><strong>Photosynthesis</strong> stores energy (in sugars).</li>
+<li><strong>Combustion</strong> releases energy (heat/light).</li>
+</ul>
+`;
+
+// ============ AUDIO ============
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  return audioCtx;
+}
+function playTone(freq, duration, type='sine', vol=0.2) {
+  const ctx = getAudio(); if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime + duration);
+}
+function playCorrect() {
+  playTone(523.25, 0.1, 'sine', 0.2);
+  setTimeout(() => playTone(659.25, 0.1, 'sine', 0.2), 100);
+  setTimeout(() => playTone(783.99, 0.2, 'sine', 0.2), 200);
+}
+function playIncorrect() {
+  playTone(200, 0.15, 'sawtooth', 0.15);
+  setTimeout(() => playTone(150, 0.25, 'sawtooth', 0.15), 150);
+}
+function playSectionComplete() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    setTimeout(() => playTone(f, 0.2, 'sine', 0.2), i * 120);
+  });
+}
+function playAchievement() {
+  const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+  notes.forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'triangle', 0.25), i * 150));
+}
+function playCertificate() {
+  const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093];
+  notes.forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sine', 0.2), i * 180));
+}
+function playFlip() { playTone(800, 0.05, 'sine', 0.1); }
+function playMatch() { playTone(880, 0.1, 'sine', 0.15); setTimeout(() => playTone(1174.66, 0.15, 'sine', 0.15), 80); }
+
+// ============ UTILITIES ============
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function formatTime(date) {
+  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function formatDate(date) {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+// ============ LOCALSTORAGE ============
+function saveRegistration() {
+  localStorage.setItem('energyGameStudent', JSON.stringify(state.student));
+}
+function loadRegistration() {
+  const saved = localStorage.getItem('energyGameStudent');
+  if (saved) {
+    try {
+      state.student = JSON.parse(saved);
+      document.getElementById('studentName').value = state.student.name || '';
+      document.getElementById('teacherName').value = state.student.teacher || '';
+      document.getElementById('schoolName').value = state.student.school || '';
+      validateRegistration();
+    } catch(e) {}
+  }
+}
+
+// ============ REGISTRATION ============
+function validateRegistration() {
+  const name = document.getElementById('studentName').value.trim();
+  const teacher = document.getElementById('teacherName').value.trim();
+  const school = document.getElementById('schoolName').value.trim();
+  document.getElementById('startBtn').disabled = !(name && teacher && school);
+}
+function startGame() {
+  state.student.name = document.getElementById('studentName').value.trim();
+  state.student.teacher = document.getElementById('teacherName').value.trim();
+  state.student.school = document.getElementById('schoolName').value.trim();
+  saveRegistration();
+  // Reset game state but keep registration
+  state.mcqScore = 0; state.tfScore = 0; state.matchingScore = 0;
+  state.matchingErrors = 0; state.memoryMoves = 0; state.memoryPairs = 0;
+  state.notesReferenced = 0; state.carStage = 0;
+  state.currentQuestion = 0; state.currentSection = 'mcq';
+  state.gameStartTime = new Date();
+  // Prepare questions
+  state.questions.mcq = shuffle(mcqBank).slice(0, 10).map(q => ({
+    ...q, opts: shuffle(q.opts.map((o, i) => ({ text: o, isCorrect: i === q.correct })))
+  }));
+  state.questions.tf = shuffle(tfBank).slice(0, 5);
+  state.questions.matching = shuffle([...matchingPairs]);
+  prepareMemoryGame();
+  showScreen('gameScreen');
+  document.getElementById('notesBtn').style.display = 'block';
+  updateInfoBar();
+  updateCarDisplay();
+  renderCurrentSection();
+}
+
+// ============ INFO BAR ============
+function updateInfoBar() {
+  const now = new Date();
+  const gradedTotal = 10 + 5 + 1; // MCQ + TF + Matching
+  let completed = 0;
+  let score = 0;
+  if (state.currentSection === 'mcq') { completed = state.currentQuestion; score = state.mcqScore; }
+  else if (state.currentSection === 'tf') { completed = 10 + state.currentQuestion; score = state.mcqScore + state.tfScore; }
+  else if (state.currentSection === 'matching') { completed = 15; score = state.mcqScore + state.tfScore; }
+  else { completed = 16; score = state.mcqScore + state.tfScore + state.matchingScore; }
+  const pct = completed > 0 ? Math.round((score / Math.min(completed, 16)) * 100) : 0;
+  const sectionNames = { mcq: 'MCQs', tf: 'True/False', matching: 'Matching', memory: 'Memory Game', results: 'Results' };
+  document.getElementById('infoBar').innerHTML = `
+    <div class="info-item"><div class="info-label">Student</div><div class="info-value">${state.student.name}</div></div>
+    <div class="info-item"><div class="info-label">Teacher</div><div class="info-value">${state.student.teacher}</div></div>
+    <div class="info-item"><div class="info-label">School</div><div class="info-value">${state.student.school}</div></div>
+    <div class="info-item"><div class="info-label">Section</div><div class="info-value">${sectionNames[state.currentSection] || state.currentSection}</div></div>
+    <div class="info-item"><div class="info-label">Score</div><div class="info-value">${pct}%</div></div>
+    <div class="info-item"><div class="info-label">Completed</div><div class="info-value">${completed}/16</div></div>
+    <div class="info-item"><div class="info-label">Date</div><div class="info-value">${formatDate(now)}</div></div>
+    <div class="info-item"><div class="info-label">Time</div><div class="info-value">${formatTime(now)}</div></div>
+    <div class="info-item"><div class="info-label">Notes Ref.</div><div class="info-value">${state.notesReferenced}×</div></div>
+  `;
+}
+setInterval(() => { if (document.getElementById('gameScreen').classList.contains('active')) updateInfoBar(); }, 1000);
+
+// ============ CAR DISPLAY ============
+function updateCarDisplay() {
+  const stage = state.carStage;
+  const container = document.getElementById('carContainer');
+  container.innerHTML = getCarSVG(stage);
+  if (stage === 7) container.querySelector('svg').classList.add('glow');
+  document.getElementById('carStageName').textContent = carStages[stage].name;
+  document.getElementById('carStageSub').textContent = `${carStages[stage].sub} • ${carStages[stage].year}`;
+  const prog = document.getElementById('stageProgress');
+  prog.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'stage-dot' + (i < stage ? ' done' : i === stage ? ' active' : '');
+    prog.appendChild(dot);
+  }
+}
+function advanceCar() {
+  if (state.carStage < 7) {
+    state.carStage++;
+    updateCarDisplay();
+    if (state.carStage === 7) {
+      playAchievement();
+      launchConfetti();
+    } else {
+      playSectionComplete();
+    }
+  }
+}
+
+// ============ CONFETTI ============
+function launchConfetti() {
+  const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500', '#ffd700'];
+  for (let i = 0; i < 80; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.top = '-20px';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDuration = (2 + Math.random() * 2) + 's';
+      c.style.transform = `rotate(${Math.random() * 360}deg)`;
+      if (Math.random() > 0.5) c.style.borderRadius = '50%';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }, i * 30);
+  }
+}
+
+// ============ RENDER SECTIONS ============
+function renderCurrentSection() {
+  if (state.currentSection === 'mcq') renderMCQ();
+  else if (state.currentSection === 'tf') renderTF();
+  else if (state.currentSection === 'matching') renderMatching();
+  else if (state.currentSection === 'memory') renderMemory();
+  else if (state.currentSection === 'results') showResults();
+}
+
+// ============ MCQ ============
+function renderMCQ() {
+  const q = state.questions.mcq[state.currentQuestion];
+  const total = state.questions.mcq.length;
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="question-counter">Question ${state.currentQuestion + 1} of ${total}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(state.currentQuestion/total)*100}%"></div></div>
+    <div class="question-text">${q.q}</div>
+    <div class="options" id="mcqOptions">
+      ${q.opts.map((o, i) => `<div class="option" data-idx="${i}" data-correct="${o.isCorrect}">${String.fromCharCode(65+i)}. ${o.text}</div>`).join('')}
+    </div>
+    <div id="mcqFeedback"></div>
+    <button class="btn-full btn-success next-btn" id="mcqNext">Next Question →</button>
+  `;
+  state.answered = false;
+  document.querySelectorAll('#mcqOptions .option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (state.answered) return;
+      state.answered = true;
+      const isCorrect = opt.dataset.correct === 'true';
+      document.querySelectorAll('#mcqOptions .option').forEach(o => {
+        o.classList.add('disabled');
+        if (o.dataset.correct === 'true') o.classList.add('correct');
+      });
+      if (isCorrect) {
+        opt.classList.add('correct');
+        state.mcqScore++;
+        playCorrect();
+        document.getElementById('mcqFeedback').innerHTML = '<div class="feedback correct">✅ Correct! Well done!</div>';
+      } else {
+        opt.classList.add('incorrect');
+        playIncorrect();
+        const correctText = q.opts.find(o => o.isCorrect).text;
+        document.getElementById('mcqFeedback').innerHTML = `<div class="feedback incorrect">❌ Incorrect. The correct answer is: ${correctText}</div>`;
+      }
+      document.getElementById('mcqNext').classList.add('visible');
+      updateInfoBar();
+    });
+  });
+  document.getElementById('mcqNext').addEventListener('click', () => {
+    state.currentQuestion++;
+    if (state.currentQuestion >= total) {
+      if (state.mcqScore >= 7) {
+        state.currentSection = 'tf';
+        state.currentQuestion = 0;
+        advanceCar();
+        renderCurrentSection();
+      } else {
+        failSection(`You scored ${state.mcqScore}/10 on MCQs. You need at least 7 to continue. Returning to start...`);
+      }
+    } else {
+      renderMCQ();
+    }
+  });
+}
+
+// ============ TRUE/FALSE ============
+function renderTF() {
+  const q = state.questions.tf[state.currentQuestion];
+  const total = state.questions.tf.length;
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="question-counter">True or False - Question ${state.currentQuestion + 1} of ${total}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${((10 + state.currentQuestion)/16)*100}%"></div></div>
+    <div class="question-text">${q.q}</div>
+    <div class="options" id="tfOptions">
+      <div class="option" data-answer="true">✅ TRUE</div>
+      <div class="option" data-answer="false">❌ FALSE</div>
+    </div>
+    <div id="tfFeedback"></div>
+    <button class="btn-full btn-success next-btn" id="tfNext">Next Question →</button>
+  `;
+  state.answered = false;
+  document.querySelectorAll('#tfOptions .option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (state.answered) return;
+      state.answered = true;
+      const ans = opt.dataset.answer === 'true';
+      const isCorrect = ans === q.correct;
+      document.querySelectorAll('#tfOptions .option').forEach(o => {
+        o.classList.add('disabled');
+        if ((o.dataset.answer === 'true') === q.correct) o.classList.add('correct');
+      });
+      if (isCorrect) {
+        opt.classList.add('correct');
+        state.tfScore++;
+        playCorrect();
+        document.getElementById('tfFeedback').innerHTML = '<div class="feedback correct">✅ Correct!</div>';
+      } else {
+        opt.classList.add('incorrect');
+        playIncorrect();
+        document.getElementById('tfFeedback').innerHTML = `<div class="feedback incorrect">❌ Incorrect. The answer is: ${q.correct ? 'TRUE' : 'FALSE'}</div>`;
+      }
+      document.getElementById('tfNext').classList.add('visible');
+      updateInfoBar();
+    });
+  });
+  document.getElementById('tfNext').addEventListener('click', () => {
+    state.currentQuestion++;
+    if (state.currentQuestion >= total) {
+      if (state.tfScore >= 3) {
+        state.currentSection = 'matching';
+        advanceCar();
+        renderCurrentSection();
+      } else {
+        failSection(`You scored ${state.tfScore}/5 on True/False. You need at least 3 to continue. Returning to start...`);
+      }
+    } else {
+      renderTF();
+    }
+  });
+}
+
+// ============ MATCHING ============
+function renderMatching() {
+  const pairs = state.questions.matching;
+  const leftItems = shuffle(pairs.map((p, i) => ({ text: p.left, id: i })));
+  const rightItems = shuffle(pairs.map((p, i) => ({ text: p.right, id: i })));
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="question-counter">Matching Activity</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(15/16)*100}%"></div></div>
+    <div class="question-text">Match each item on the left with its correct description on the right.</div>
+    <div style="color:#6b7280;font-size:14px;margin-bottom:10px;">Errors: <span id="matchErrors">0</span> / 8</div>
+    <div class="matching-container" id="matchContainer">
+      <div class="matching-column" id="matchLeft">
+        ${leftItems.map(it => `<div class="matching-item" data-side="left" data-id="${it.id}">${it.text}</div>`).join('')}
+      </div>
+      <div class="matching-column" id="matchRight">
+        ${rightItems.map(it => `<div class="matching-item" data-side="right" data-id="${it.id}">${it.text}</div>`).join('')}
+      </div>
+      <svg class="matching-svg" id="matchSvg"></svg>
+    </div>
+    <div id="matchFeedback"></div>
+  `;
+  state.matchingErrors = 0;
+  let selectedLeft = null;
+  const matched = new Set();
+  const lines = [];
+
+  function drawLines() {
+    const svg = document.getElementById('matchSvg');
+    const container = document.getElementById('matchContainer');
+    const rect = container.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+    svg.innerHTML = lines.map(l => `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#10b981" stroke-width="3"/>`).join('');
+  }
+
+  document.querySelectorAll('.matching-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (item.classList.contains('matched')) return;
+      const side = item.dataset.side;
+      const id = parseInt(item.dataset.id);
+      if (side === 'left') {
+        document.querySelectorAll('.matching-item[data-side="left"]').forEach(i => i.classList.remove('selected'));
+        item.classList.add('selected');
+        selectedLeft = { el: item, id };
+      } else if (side === 'right' && selectedLeft) {
+        if (selectedLeft.id === id) {
+          // Correct match
+          selectedLeft.el.classList.remove('selected');
+          selectedLeft.el.classList.add('matched');
+          item.classList.add('matched');
+          matched.add(id);
+          playMatch();
+          // Draw line
+          const container = document.getElementById('matchContainer');
+          const cRect = container.getBoundingClientRect();
+          const lRect = selectedLeft.el.getBoundingClientRect();
+          const rRect = item.getBoundingClientRect();
+          lines.push({
+            x1: lRect.right - cRect.left, y1: lRect.top + lRect.height/2 - cRect.top,
+            x2: rRect.left - cRect.left, y2: rRect.top + rRect.height/2 - cRect.top
+          });
+          drawLines();
+          selectedLeft = null;
+          if (matched.size === pairs.length) {
+            state.matchingScore = 1;
+            document.getElementById('matchFeedback').innerHTML = '<div class="feedback correct">✅ All matched correctly!</div>';
+            setTimeout(() => {
+              advanceCar();
+              state.currentSection = 'gate';
+              checkGate();
+            }, 1500);
+          }
+        } else {
+          // Wrong match
+          state.matchingErrors++;
+          document.getElementById('matchErrors').textContent = state.matchingErrors;
+          playIncorrect();
+          item.classList.add('wrong');
+          selectedLeft.el.classList.add('wrong');
+          const sl = selectedLeft.el;
+          setTimeout(() => {
+            item.classList.remove('wrong');
+            sl.classList.remove('wrong', 'selected');
+          }, 600);
+          selectedLeft = null;
+          if (state.matchingErrors >= 8) {
+            failSection('You made 8 incorrect matching attempts. Returning to start...');
+          }
+        }
+        updateInfoBar();
+      }
+    });
+  });
+  window.addEventListener('resize', drawLines);
+}
+
+// ============ PERFORMANCE GATE ============
+function checkGate() {
+  const total = state.mcqScore + state.tfScore + state.matchingScore;
+  const maxScore = 16; // 10 MCQ + 5 TF + 1 Matching (counted as 1 point)
+  // Normalize: MCQ+TF = 15 points, Matching = 1 point → total 16
+  // 75% of 16 = 12
+  const percentage = Math.round((total / maxScore) * 100);
+  if (percentage >= 75) {
+    const area = document.getElementById('questionArea');
+    area.innerHTML = `
+      <div class="message-box success">
+        🎉 Congratulations! You scored ${percentage}%!<br>
+        Your car has evolved to the ${carStages[state.carStage].name}!<br>
+        Now complete the Memory Game to earn your certificate.
+      </div>
+      <button class="btn-full btn-success" onclick="goToMemory()">Continue to Memory Game →</button>
+    `;
+    playAchievement();
+    launchConfetti();
+  } else {
+    failSection(`Your score is ${percentage}%. You need at least 75% to unlock the Memory Game. Returning to start...`);
+  }
+}
+function goToMemory() {
+  state.currentSection = 'memory';
+  renderCurrentSection();
+}
+
+// ============ MEMORY GAME ============
+function prepareMemoryGame() {
+  const cards = [];
+  memoryPairs.forEach((pair, idx) => {
+    cards.push({ text: pair.a, pairId: idx, type: 'a' });
+    cards.push({ text: pair.b, pairId: idx, type: 'b' });
+  });
+  state.questions.memory = shuffle(cards);
+}
+
+function renderMemory() {
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="question-counter">Matching Memory Game</div>
+    <div class="message-box info">🎯 This activity is not graded, but you must complete it to receive your certificate!<br>
+    <small>⚠️ If you make more than 90 moves, you'll be sent back to the start.</small></div>
+    <div class="memory-stats">
+      <div class="memory-stat"><div class="memory-stat-label">Time</div><div class="memory-stat-value" id="memTime">0:00</div></div>
+      <div class="memory-stat"><div class="memory-stat-label">Moves</div><div class="memory-stat-value" id="memMoves">0</div></div>
+      <div class="memory-stat"><div class="memory-stat-label">Pairs</div><div class="memory-stat-value" id="memPairs">0/8</div></div>
+    </div>
+    <div class="memory-grid" id="memoryGrid"></div>
+    <div id="memFeedback"></div>
+  `;
+  const grid = document.getElementById('memoryGrid');
+  state.questions.memory.forEach((card, i) => {
+    const el = document.createElement('div');
+    el.className = 'memory-card';
+    el.dataset.idx = i;
+    el.innerHTML = `
+      <div class="memory-card-front">❓</div>
+      <div class="memory-card-back">${card.text}</div>
+    `;
+    el.addEventListener('click', () => flipCard(el, i));
+    grid.appendChild(el);
+  });
+  state.memoryMoves = 0;
+  state.memoryPairs = 0;
+  state.memoryFirstCard = null;
+  state.memoryLock = false;
+  state.memoryElapsed = 0;
+  state.memoryStartTime = Date.now();
+  if (state.memoryTimer) clearInterval(state.memoryTimer);
+  state.memoryTimer = setInterval(updateMemoryTimer, 1000);
+}
+
+function updateMemoryTimer() {
+  const elapsed = Math.floor((Date.now() - state.memoryStartTime) / 1000);
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  const el = document.getElementById('memTime');
+  if (el) el.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+function flipCard(el, idx) {
+  if (state.memoryLock) return;
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  el.classList.add('flipped');
+  playFlip();
+  if (!state.memoryFirstCard) {
+    state.memoryFirstCard = { el, idx, card: state.questions.memory[idx] };
+  } else {
+    state.memoryMoves++;
+    document.getElementById('memMoves').textContent = state.memoryMoves;
+    const first = state.memoryFirstCard;
+    const second = { el, idx, card: state.questions.memory[idx] };
+    state.memoryLock = true;
+    if (first.card.pairId === second.card.pairId && first.idx !== second.idx) {
+      // Match!
+      setTimeout(() => {
+        first.el.classList.add('matched');
+        second.el.classList.add('matched');
+        state.memoryPairs++;
+        document.getElementById('memPairs').textContent = `${state.memoryPairs}/8`;
+        playMatch();
+        state.memoryFirstCard = null;
+        state.memoryLock = false;
+        if (state.memoryPairs === 8) {
+          clearInterval(state.memoryTimer);
+          setTimeout(() => {
+            document.getElementById('memFeedback').innerHTML = '<div class="feedback correct">🎉 Memory Game Complete!</div>';
+            playAchievement();
+            launchConfetti();
+            setTimeout(showResults, 2000);
+          }, 500);
+        }
+      }, 500);
+    } else {
+      // No match
+      setTimeout(() => {
+        first.el.classList.remove('flipped');
+        second.el.classList.remove('flipped');
+        state.memoryFirstCard = null;
+        state.memoryLock = false;
+      }, 1000);
+    }
+    if (state.memoryMoves > 90) {
+      clearInterval(state.memoryTimer);
+      setTimeout(() => failSection('You made more than 90 moves in the Memory Game. Returning to start...'), 500);
+    }
+  }
+}
+
+// ============ FAIL / RESTART ============
+function failSection(message) {
+  const area = document.getElementById('questionArea');
+  area.innerHTML = `
+    <div class="message-box error">
+      ⚠️ ${message}<br><br>
+      Your registration information is saved. You can try again!
+    </div>
+    <button class="btn-full btn-warning" onclick="returnToStart()">Return to Start →</button>
+  `;
+  playIncorrect();
+}
+function returnToStart() {
+  // Keep registration, reset progress
+  state.mcqScore = 0; state.tfScore = 0; state.matchingScore = 0;
+  state.matchingErrors = 0; state.memoryMoves = 0; state.memoryPairs = 0;
+  state.notesReferenced = 0; state.carStage = 0;
+  state.currentQuestion = 0; state.currentSection = 'registration';
+  if (state.memoryTimer) clearInterval(state.memoryTimer);
+  document.getElementById('notesBtn').style.display = 'none';
+  document.getElementById('notesPanel').classList.remove('open');
+  showScreen('registrationScreen');
+}
+
+// ============ RESULTS ============
+function showResults() {
+  state.currentSection = 'results';
+  showScreen('resultsScreen');
+  document.getElementById('notesBtn').style.display = 'none';
+  const total = state.mcqScore + state.tfScore + state.matchingScore;
+  const maxScore = 16;
+  const pct = Math.round((total / maxScore) * 100);
+  const correct = state.mcqScore + state.tfScore + (state.matchingScore ? 1 : 0);
+  const incorrect = 16 - correct;
+  let rating = '⭐';
+  if (pct >= 95) rating = '🏆 Outstanding!';
+  else if (pct >= 85) rating = '🌟 Excellent!';
+  else if (pct >= 75) rating = '✨ Great Job!';
+  else if (pct >= 60) rating = '👍 Good Effort!';
+  else rating = '💪 Keep Practicing!';
+  const now = new Date();
+  const container = document.getElementById('resultsContainer');
+  container.innerHTML = `
+    <h1 style="color:var(--primary);">📊 Final Results</h1>
+    <div class="score-display">
+      <div class="score-number">${pct}%</div>
+      <div class="score-label">Final Score (Based on MCQ + True/False + Matching only)</div>
+    </div>
+    <div class="score-details">
+      <div class="score-item"><div class="score-item-label">Student</div><div class="score-item-value" style="font-size:16px;">${state.student.name}</div></div>
+      <div class="score-item"><div class="score-item-label">Teacher</div><div class="score-item-value" style="font-size:16px;">${state.student.teacher}</div></div>
+      <div class="score-item"><div class="score-item-label">School</div><div class="score-item-value" style="font-size:16px;">${state.student.school}</div></div>
+      <div class="score-item"><div class="score-item-label">MCQ Score</div><div class="score-item-value">${state.mcqScore}/10</div></div>
+      <div class="score-item"><div class="score-item-label">True/False</div><div class="score-item-value">${state.tfScore}/5</div></div>
+      <div class="score-item"><div class="score-item-label">Matching</div><div class="score-item-value">${state.matchingScore ? '1/1 ✓' : '0/1 ✗'}</div></div>
+      <div class="score-item"><div class="score-item-label">Correct</div><div class="score-item-value" style="color:var(--success);">${correct}</div></div>
+      <div class="score-item"><div class="score-item-label">Incorrect</div><div class="score-item-value" style="color:var(--danger);">${incorrect}</div></div>
+      <div class="score-item"><div class="score-item-label">Memory Game</div><div class="score-item-value">✅ Completed</div></div>
+      <div class="score-item"><div class="score-item-label">Car Evolution</div><div class="score-item-value" style="font-size:14px;">${carStages[state.carStage].name}</div></div>
+      <div class="score-item"><div class="score-item-label">Notes Referenced</div><div class="score-item-value">${state.notesReferenced}×</div></div>
+      <div class="score-item"><div class="score-item-label">Completed</div><div class="score-item-value" style="font-size:13px;">${formatDate(now)}<br>${formatTime(now)}</div></div>
+    </div>
+    <div class="message-box success" style="font-size:22px;">${rating}</div>
+    <button class="btn-full btn-success" onclick="showCertificate()">🎓 View Certificate →</button>
+    <button class="btn-full btn-warning" style="margin-top:10px;" onclick="returnToStart()">🔄 Play Again</button>
+  `;
+  playCertificate();
+  launchConfetti();
+}
+
+// ============ CERTIFICATE ============
+function showCertificate() {
+  showScreen('certificateScreen');
+  const now = new Date();
+  const total = state.mcqScore + state.tfScore + state.matchingScore;
+  const pct = Math.round((total / 16) * 100);
+  const container = document.getElementById('certificateContainer');
+  container.innerHTML = `
+    <div class="certificate" id="certificatePrint">
+      <div class="certificate-title">🎓 Certificate of Successful Completion</div>
+      <div class="certificate-subtitle">This is to certify that</div>
+      <div class="certificate-name">${state.student.name}</div>
+      <div class="certificate-details">
+        has successfully completed the<br>
+        <strong style="font-size:22px;color:var(--primary);">⚡ Energy Changes in Chemical Reactions</strong><br>
+        Interactive Learning Game<br><br>
+        <strong>Teacher:</strong> ${state.student.teacher}<br>
+        <strong>School:</strong> ${state.student.school}<br>
+        <strong>Final Score:</strong> ${pct}%<br>
+        <strong>Completion Date:</strong> ${formatDate(now)}<br>
+        <strong>Car Evolution:</strong> ${carStages[state.carStage].name} 🏁
+      </div>
+      <div style="margin-top:30px;">
+        <div class="certificate-seal">🏆</div>
+      </div>
+      <div style="margin-top:30px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:20px;">
+        <div style="text-align:center;">
+          <div style="border-top:2px solid #333;width:200px;margin:0 auto;"></div>
+          <div style="margin-top:8px;color:#6b7280;">Student Signature</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="border-top:2px solid #333;width:200px;margin:0 auto;"></div>
+          <div style="margin-top:8px;color:#6b7280;">Teacher Signature</div>
+        </div>
+      </div>
+    </div>
+    <div class="certificate-buttons">
+      <button onclick="window.print()">🖨️ Print Certificate</button>
+      <button class="btn-success" onclick="downloadPDF()">📄 Download as PDF</button>
+      <button class="btn-warning" onclick="returnToStart()">🔄 Play Again</button>
+    </div>
+  `;
+  playCertificate();
+  launchConfetti();
+}
+
+function downloadPDF() {
+  // Use browser's print-to-PDF functionality
+  alert('In the print dialog, select "Save as PDF" as the destination to download your certificate.');
+  window.print();
+}
+
+// ============ NOTES PANEL ============
+function toggleNotes() {
+  const panel = document.getElementById('notesPanel');
+  if (panel.classList.contains('open')) {
+    panel.classList.remove('open');
+  } else {
+    state.notesReferenced++;
+    document.getElementById('notesCount').textContent = `Referenced: ${state.notesReferenced} times`;
+    panel.classList.add('open');
+    updateInfoBar();
+  }
+}
+function initNotes() {
+  document.getElementById('notesContent').innerHTML = studyNotesHTML;
+  document.getElementById('notesBtn').addEventListener('click', toggleNotes);
+  document.getElementById('notesSearch').addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    const content = document.getElementById('notesContent');
+    let html = studyNotesHTML;
+    if (term) {
+      const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      html = html.replace(/>([^<]+)</g, (match, text) => {
+        return '>' + text.replace(regex, '<mark>$1</mark>') + '<';
+      });
+    }
+    content.innerHTML = html;
+  });
+}
+
+// ============ INIT ============
+document.getElementById('studentName').addEventListener('input', validateRegistration);
+document.getElementById('teacherName').addEventListener('input', validateRegistration);
+document.getElementById('schoolName').addEventListener('input', validateRegistration);
+document.getElementById('startBtn').addEventListener('click', startGame);
+loadRegistration();
+initNotes();
+</script>
+</body>
+</html>
